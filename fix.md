@@ -1,11 +1,11 @@
-#111 tests: add a test confirming bindings generate fails clearly when given a nonexistent spec file path
+#102 tests: add a test confirming sdev config init twice without --force fails with a specific message
 Repo Avatar
 Raveu-lab/soroban-devkit-cli
-Confirm a clear, specific error (file not found, with the path) rather than a generic stack trace.
+Confirm the exact wording of the overwrite-protection error is specific and actionable (mentions --force), not generic.
 
-Task: Add the missing test/fix if currently unclear.
+Task: Add/verify the test and message.
 
 Acceptance criteria:
 
-Error message names the missing file path.
+Error message explicitly mentions the --force flag as the way to proceed.
 Complexity: Trivial (100 points)
