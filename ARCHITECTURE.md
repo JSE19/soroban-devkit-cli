@@ -201,7 +201,7 @@ Note: `--rpc-url` works here (core's `BindingGenerator` accepts a full `NetworkC
 
 **Flow:**
 ```
-parseSteps(opts.steps)          → ChainStep[], validated (min 1, required fields)
+parseSteps(opts.steps)          → ChainStep[], validated (required fields; empty array = no-op)
   │
   └─ simulator.simulateSequence(steps.map(...), { stopOnFailure })
        └─ print each result, prefixed "— step N/M: method —"
