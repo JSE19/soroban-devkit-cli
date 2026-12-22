@@ -144,6 +144,15 @@ If the simulation determined the call would only succeed after archived contract
 
 Actually building and submitting that restore operation is outside `sdev`'s scope (it only simulates) — this just tells you a restore is needed and what it costs, instead of a dead-end error.
 
+#### Compared to `stellar contract invoke`
+
+The official Stellar CLI can simulate too: `stellar contract invoke --send=no` (the current simulate-only flag; older releases used `--is-view`, and `--sim-only` emits transaction XDR for `stellar tx simulate`). Both tools call RPC's `simulateTransaction` against current ledger state and do not sign or submit in that mode, so they agree on return values and resource costs. The differences are ergonomic and scope:
+
+- **`sdev simulate`** is simulation-only by design. It takes a contract ID, method name and JSON `--args` (with `$u32`/`$bytes`/... hints for types inference can't reach), needs only a public `--caller` address, and prints a compact summary — decoded return value, minimum resource fee, instructions, and restore fee if needed — or raw JSON with `--json`. It cannot submit a transaction, and because it doesn't read the contract's spec it can't offer named, type-checked arguments.
+- **`stellar contract invoke`** derives an implicit CLI from the contract's embedded spec, so arguments are named and typed (e.g. `--amount 100`) without hints, and it can also build and submit real transactions. Simulation still requires `--source-account`, and output is oriented toward the invocation result and events rather than a formatted cost summary.
+
+Use `sdev simulate` for a quick, no-signing check (or `sdev chain` for multi-call dry runs); use `stellar contract invoke` when you want spec-typed arguments or to actually send the call.
+
 ---
 
 ### `sdev decode`
