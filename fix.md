@@ -1,11 +1,11 @@
-#110 docs: add a short section on how config file discovery interacts with monorepo setups
+#109 tests: add a test confirming monitor's --filter accepts a single string as well as multiple
 Repo Avatar
 Raveu-lab/soroban-devkit-cli
-If a user runs sdev from a subdirectory of a larger project, confirm and document whether it searches upward for sdev.config.json or only checks cwd.
+Confirm the CLI's --filter flag works correctly whether given one event name or several (array form), matching core's documented string | string[] support.
 
-Task: Add an accurate note based on real current lookup behavior.
+Task: Add the missing test if absent.
 
 Acceptance criteria:
 
-Note matches real lookup behavior exactly.
+Both single and multiple filter values work correctly end to end.
 Complexity: Trivial (100 points)
