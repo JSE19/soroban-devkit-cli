@@ -144,6 +144,15 @@ If the simulation determined the call would only succeed after archived contract
 
 Actually building and submitting that restore operation is outside `sdev`'s scope (it only simulates) — this just tells you a restore is needed and what it costs, instead of a dead-end error.
 
+#### Compared to `stellar contract invoke`
+
+The official Stellar CLI can simulate too: `stellar contract invoke --send=no` (the current simulate-only flag; older releases used `--is-view`, and `--sim-only` emits transaction XDR for `stellar tx simulate`). Both tools call RPC's `simulateTransaction` against current ledger state and do not sign or submit in that mode, so they agree on return values and resource costs. The differences are ergonomic and scope:
+
+- **`sdev simulate`** is simulation-only by design. It takes a contract ID, method name and JSON `--args` (with `$u32`/`$bytes`/... hints for types inference can't reach), needs only a public `--caller` address, and prints a compact summary — decoded return value, minimum resource fee, instructions, and restore fee if needed — or raw JSON with `--json`. It cannot submit a transaction, and because it doesn't read the contract's spec it can't offer named, type-checked arguments.
+- **`stellar contract invoke`** derives an implicit CLI from the contract's embedded spec, so arguments are named and typed (e.g. `--amount 100`) without hints, and it can also build and submit real transactions. Simulation still requires `--source-account`, and output is oriented toward the invocation result and events rather than a formatted cost summary.
+
+Use `sdev simulate` for a quick, no-signing check (or `sdev chain` for multi-call dry runs); use `stellar contract invoke` when you want spec-typed arguments or to actually send the call.
+
 ---
 
 ### `sdev decode`
@@ -322,7 +331,7 @@ sdev config add-alias token CXXXXXX...
 ✔ Added alias "token" -> CXXXXXX...
 ```
 
-Validates `<contractId>` as a real strkey first — a typo'd alias target fails here, immediately, rather than surfacing later as `sdev simulate --contract token` silently passing the typo'd string straight through as a literal (invalid) contract ID. Merges into whatever's already in the file (creating one via `config init`'s minimal shape if it doesn't exist yet) rather than overwriting other fields or aliases.
+Validates `<contractId>` as a real strkey first — a typo'd alias target fails here, immediately, rather than surfacing later as `sdev simulate --contract token` silently passing the typo'd string straight through as a literal (invalid) contract ID. Merges into whatever's already in the file (creating one via `config init`'s minimal shape if it doesn't exist yet) rather than overwriting other fields or aliases. Adding an alias name that already exists is intended to update it: the new contract ID silently replaces the old one, and every other alias is preserved. This is covered by `tests/commands/config.test.ts`.
 
 Alias names that match flag names (`contract`, `network`, `filter`, ...) are safe: `--contract network` always resolves the alias `network`, and the real `--network` flag is unaffected. A name starting with `-` is read as an option, so `add-alias --network C...` fails with an unknown-option error; to store one anyway, put `--` first (`sdev config add-alias -- --network C...`). Covered by `tests/commands/alias-collision.test.ts`.
 

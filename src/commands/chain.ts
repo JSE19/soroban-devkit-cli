@@ -14,8 +14,8 @@ export interface ChainStep {
 /**
  * Parse the --steps JSON string into an ordered list of chain steps.
  * Throws a descriptive error (naming the offending step's index) for
- * invalid JSON, a non-array value, an empty array, or a step missing a
- * required field.
+ * invalid JSON, a non-array value, or a step missing a required field.
+ * An empty array returns [] — the command treats it as a no-op.
  */
 export function parseSteps(raw: string): ChainStep[] {
   let parsed: unknown;
@@ -26,9 +26,6 @@ export function parseSteps(raw: string): ChainStep[] {
   }
   if (!Array.isArray(parsed)) {
     throw new Error("--steps must be a JSON array of step objects");
-  }
-  if (parsed.length === 0) {
-    throw new Error("--steps must contain at least one step");
   }
 
   return parsed.map((step: unknown, index: number) => {
@@ -75,13 +72,23 @@ export function registerChain(program: Command): void {
     .option("--json", "Output raw JSON")
     .action(async (opts) => {
       try {
+        const steps = parseSteps(opts.steps);
+        if (steps.length === 0) {
+          if (opts.json) {
+            process.stdout.write("[]\n");
+          } else {
+            process.stdout.write("Nothing to do: --steps is an empty array.\n");
+          }
+          process.exitCode = 0;
+          return;
+        }
+
         const config = loadConfig();
         const network = opts.network ?? config.network ?? "testnet";
         const networkConfig = resolveNetworkConfig(network, opts.rpcUrl, config.rpcHeaders);
         const simulator = new ContractSimulator(networkConfig);
         const encoder = new ArgEncoder();
 
-        const steps = parseSteps(opts.steps);
         const results = await simulator.simulateSequence(
           steps.map((step) => ({
             contractId: resolveContractId(step.contract, config),
