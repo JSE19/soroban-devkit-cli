@@ -1,11 +1,11 @@
-#102 tests: add a test confirming sdev config init twice without --force fails with a specific message
+#110 docs: add a short section on how config file discovery interacts with monorepo setups
 Repo Avatar
 Raveu-lab/soroban-devkit-cli
-Confirm the exact wording of the overwrite-protection error is specific and actionable (mentions --force), not generic.
+If a user runs sdev from a subdirectory of a larger project, confirm and document whether it searches upward for sdev.config.json or only checks cwd.
 
-Task: Add/verify the test and message.
+Task: Add an accurate note based on real current lookup behavior.
 
 Acceptance criteria:
 
-Error message explicitly mentions the --force flag as the way to proceed.
+Note matches real lookup behavior exactly.
 Complexity: Trivial (100 points)
