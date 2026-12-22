@@ -5,6 +5,13 @@ const encoder = new ArgEncoder();
 const toBase64Xdr = (value: unknown): string => encoder.encode(value).toXDR("base64");
 
 describe("buildDecodedOutput", () => {
+  it("decodes a bare base64 ScVal string with no surrounding XDR envelope", () => {
+    // ScVal::Bool(true) — raw 8-byte ScVal XDR (discriminant 0, bool 1).
+    const result = buildDecodedOutput("AAAAAAAAAAE=");
+    expect(result.decodedData).toBe(true);
+    expect(result.decodedTopics).toEqual([]);
+  });
+
   it("decodes a real symbol XDR data field", () => {
     const result = buildDecodedOutput(toBase64Xdr("transfer"));
     expect(result.decodedData).toBe("transfer");
