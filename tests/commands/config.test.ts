@@ -102,4 +102,32 @@ describe("config add-alias", () => {
       });
     }
   });
+
+  it("overwrites an existing alias when the same name is added again", async () => {
+    const program = new Command();
+    registerConfig(program);
+
+    await program.parseAsync(["node", "sdev", "config", "add-alias", "token", REAL_TOKEN_ID]);
+    await program.parseAsync([
+      "node",
+      "sdev",
+      "config",
+      "add-alias",
+      "multisig",
+      REAL_MULTISIG_ID,
+    ]);
+    await program.parseAsync(["node", "sdev", "config", "add-alias", "token", REAL_MULTISIG_ID]);
+
+    expect(process.exitCode).toBeUndefined();
+    expect(process.stderr.write).not.toHaveBeenCalled();
+
+    const parsed = parseConfig(fs.readFileSync(path.join(tmpDir, CONFIG_FILE), "utf-8"));
+    expect("config" in parsed).toBe(true);
+    if ("config" in parsed) {
+      expect(parsed.config.aliases).toEqual({
+        token: REAL_MULTISIG_ID,
+        multisig: REAL_MULTISIG_ID,
+      });
+    }
+  });
 });

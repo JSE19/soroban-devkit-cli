@@ -331,7 +331,7 @@ sdev config add-alias token CXXXXXX...
 ✔ Added alias "token" -> CXXXXXX...
 ```
 
-Validates `<contractId>` as a real strkey first — a typo'd alias target fails here, immediately, rather than surfacing later as `sdev simulate --contract token` silently passing the typo'd string straight through as a literal (invalid) contract ID. Merges into whatever's already in the file (creating one via `config init`'s minimal shape if it doesn't exist yet) rather than overwriting other fields or aliases.
+Validates `<contractId>` as a real strkey first — a typo'd alias target fails here, immediately, rather than surfacing later as `sdev simulate --contract token` silently passing the typo'd string straight through as a literal (invalid) contract ID. Merges into whatever's already in the file (creating one via `config init`'s minimal shape if it doesn't exist yet) rather than overwriting other fields or aliases. Adding an alias name that already exists is intended to update it: the new contract ID silently replaces the old one, and every other alias is preserved. This is covered by `tests/commands/config.test.ts`.
 
 Alias names that match flag names (`contract`, `network`, `filter`, ...) are safe: `--contract network` always resolves the alias `network`, and the real `--network` flag is unaffected. A name starting with `-` is read as an option, so `add-alias --network C...` fails with an unknown-option error; to store one anyway, put `--` first (`sdev config add-alias -- --network C...`). Covered by `tests/commands/alias-collision.test.ts`.
 
