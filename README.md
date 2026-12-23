@@ -64,6 +64,12 @@ Requires Node.js >= 20 (inherited from `@soroban-devkit/core`'s `@stellar/stella
 
 Platform-specific features: `sdev completion` generates scripts for bash, zsh and fish only (no PowerShell), and `demo/run.sh` requires bash.
 
+### FAQ
+
+**Why do I need to clone `soroban-devkit-core` too?**
+
+`@soroban-devkit/cli`'s `package.json` depends on `@soroban-devkit/core` via a `file:../soroban-devkit-core` reference, not a registry version — because neither package is published to npm yet (see [#20](https://github.com/Raveu-lab/soroban-devkit-cli/issues/20)). Until that lands, the sibling-clone layout above is the only way to install `core`'s code at all. Once both packages are on npm, this repo's `package.json` will switch to a normal `"@soroban-devkit/core": "^x.y.z"` dependency and the sibling clone will no longer be required.
+
 ---
 
 ## Commands
@@ -248,6 +254,12 @@ sdev bindings generate \
 **Output:**
 ```
 ✔ Bindings written to ./generated/CXXXXXX_bindings.ts
+```
+
+Pass `--out <path>` to write to an exact file path instead of the derived `<contract>_bindings.ts` name inside `--output`'s directory:
+
+```bash
+sdev bindings generate --network testnet --contract CXXXXXX... --out ./src/generated/contract.ts
 ```
 
 Generated methods encode `u32`/`u64`/`u128` arguments correctly without you having to think about it — the generator reads the contract's real spec and applies `ArgEncoder`'s unsigned hint automatically where needed.
@@ -514,7 +526,8 @@ soroban-devkit-cli/
 │   │   ├── config.test.ts
 │   │   ├── format.test.ts
 │   │   ├── network.test.ts
-│   │   └── completion.test.ts
+│   │   ├── completion.test.ts
+│   │   └── completion-syntax.test.ts
 │   └── stdout-flush.test.ts
 ├── package.json
 ├── tsconfig.json
