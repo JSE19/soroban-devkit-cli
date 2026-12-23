@@ -362,6 +362,21 @@ Exits `0` if the file is valid or missing (no config file is a valid state — e
 
 ---
 
+### `sdev config path`
+
+Print the resolved `sdev.config.json` path — the same path `loadConfig()` reads from — without requiring the file to exist.
+
+```bash
+sdev config path
+```
+
+**Output:**
+```
+/home/you/my-project/sdev.config.json
+```
+
+---
+
 ## A day in the life
 
 One workflow, four commands, against the already-deployed testnet token from the [demo](demo/) (`sdev` doesn't deploy contracts — use the `stellar` CLI for that). Run it in an empty directory.
@@ -426,6 +441,19 @@ Not truly global — only the commands that actually talk to an RPC endpoint acc
 | `--network` | `mainnet`, `testnet`, `futurenet`, `local` | `testnet` | `simulate`, `monitor`, `bindings generate`, `chain` |
 | `--rpc-url` | Custom RPC endpoint (overrides `--network`) | — | `simulate`, `monitor`, `bindings generate`, `chain` |
 | `--json` | Output raw JSON instead of formatted tables | `false` | `simulate`, `monitor`, `chain` |
+
+---
+
+## Exit Codes
+
+Every command uses the same two codes — there's no command-specific numbering to memorize.
+
+| Code | Meaning |
+|------|---------|
+| `0` | Success. |
+| `1` | Failure — invalid input or flags, a config/validation error, an RPC or network error, a failed simulation or chain step, or any other thrown error. |
+
+`sdev config validate` exits `0` for a missing config file too, since no config file is a valid state.
 
 ---
 
