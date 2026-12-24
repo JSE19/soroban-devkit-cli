@@ -4,3 +4,4 @@ coverage/
 generated/
 sdev.config.json
 .env
+fix.md

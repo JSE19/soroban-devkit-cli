@@ -52,6 +52,8 @@ sdev --version
 
 Requires Node.js >= 20 (inherited from `@soroban-devkit/core`'s `@stellar/stellar-sdk` dependency).
 
+**CI-verified version:** CI does not use a Node version matrix — it builds, lints and tests entirely inside Docker (see `Dockerfile`), and every stage (`core-builder`, `cli-builder`, `runtime`) is pinned to the `node:20-alpine` image. That is the only Node version this project's CI actually exercises.
+
 **What to expect:** a first-time setup downloads about 225 MB of `node_modules` (core ≈ 127 MB, cli ≈ 98 MB, most of it dev tooling such as TypeScript, Jest and ESLint) and took about a minute on a cold npm cache: roughly 50 s for core's `npm install`, 6 s for the cli's, and 1 s for each `npm run build`. Measured with Node 22 and npm 10 on macOS (arm64); your time will vary with network speed.
 
 ### Supported platforms
@@ -63,6 +65,12 @@ Requires Node.js >= 20 (inherited from `@soroban-devkit/core`'s `@stellar/stella
 | Windows | Untested |
 
 Platform-specific features: `sdev completion` generates scripts for bash, zsh and fish only (no PowerShell), and `demo/run.sh` requires bash.
+
+### FAQ
+
+**Why do I need to clone `soroban-devkit-core` too?**
+
+`@soroban-devkit/cli`'s `package.json` depends on `@soroban-devkit/core` via a `file:../soroban-devkit-core` reference, not a registry version — because neither package is published to npm yet (see [#20](https://github.com/Raveu-lab/soroban-devkit-cli/issues/20)). Until that lands, the sibling-clone layout above is the only way to install `core`'s code at all. Once both packages are on npm, this repo's `package.json` will switch to a normal `"@soroban-devkit/core": "^x.y.z"` dependency and the sibling clone will no longer be required.
 
 ---
 
@@ -143,6 +151,15 @@ If the simulation determined the call would only succeed after archived contract
 ```
 
 Actually building and submitting that restore operation is outside `sdev`'s scope (it only simulates) — this just tells you a restore is needed and what it costs, instead of a dead-end error.
+
+#### Compared to `stellar contract invoke`
+
+The official Stellar CLI can simulate too: `stellar contract invoke --send=no` (the current simulate-only flag; older releases used `--is-view`, and `--sim-only` emits transaction XDR for `stellar tx simulate`). Both tools call RPC's `simulateTransaction` against current ledger state and do not sign or submit in that mode, so they agree on return values and resource costs. The differences are ergonomic and scope:
+
+- **`sdev simulate`** is simulation-only by design. It takes a contract ID, method name and JSON `--args` (with `$u32`/`$bytes`/... hints for types inference can't reach), needs only a public `--caller` address, and prints a compact summary — decoded return value, minimum resource fee, instructions, and restore fee if needed — or raw JSON with `--json`. It cannot submit a transaction, and because it doesn't read the contract's spec it can't offer named, type-checked arguments.
+- **`stellar contract invoke`** derives an implicit CLI from the contract's embedded spec, so arguments are named and typed (e.g. `--amount 100`) without hints, and it can also build and submit real transactions. Simulation still requires `--source-account`, and output is oriented toward the invocation result and events rather than a formatted cost summary.
+
+Use `sdev simulate` for a quick, no-signing check (or `sdev chain` for multi-call dry runs); use `stellar contract invoke` when you want spec-typed arguments or to actually send the call.
 
 ---
 
@@ -241,6 +258,12 @@ sdev bindings generate \
 ✔ Bindings written to ./generated/CXXXXXX_bindings.ts
 ```
 
+Pass `--out <path>` to write to an exact file path instead of the derived `<contract>_bindings.ts` name inside `--output`'s directory:
+
+```bash
+sdev bindings generate --network testnet --contract CXXXXXX... --out ./src/generated/contract.ts
+```
+
 Generated methods encode `u32`/`u64`/`u128` arguments correctly without you having to think about it — the generator reads the contract's real spec and applies `ArgEncoder`'s unsigned hint automatically where needed.
 
 ---
@@ -322,7 +345,7 @@ sdev config add-alias token CXXXXXX...
 ✔ Added alias "token" -> CXXXXXX...
 ```
 
-Validates `<contractId>` as a real strkey first — a typo'd alias target fails here, immediately, rather than surfacing later as `sdev simulate --contract token` silently passing the typo'd string straight through as a literal (invalid) contract ID. Merges into whatever's already in the file (creating one via `config init`'s minimal shape if it doesn't exist yet) rather than overwriting other fields or aliases.
+Validates `<contractId>` as a real strkey first — a typo'd alias target fails here, immediately, rather than surfacing later as `sdev simulate --contract token` silently passing the typo'd string straight through as a literal (invalid) contract ID. Merges into whatever's already in the file (creating one via `config init`'s minimal shape if it doesn't exist yet) rather than overwriting other fields or aliases. Adding an alias name that already exists is intended to update it: the new contract ID silently replaces the old one, and every other alias is preserved. This is covered by `tests/commands/config.test.ts`.
 
 Alias names that match flag names (`contract`, `network`, `filter`, ...) are safe: `--contract network` always resolves the alias `network`, and the real `--network` flag is unaffected. A name starting with `-` is read as an option, so `add-alias --network C...` fails with an unknown-option error; to store one anyway, put `--` first (`sdev config add-alias -- --network C...`). Covered by `tests/commands/alias-collision.test.ts`.
 
@@ -350,6 +373,21 @@ or, for an invalid file:
 ```
 
 Exits `0` if the file is valid or missing (no config file is a valid state — every field is optional), `1` if it has errors.
+
+---
+
+### `sdev config path`
+
+Print the resolved `sdev.config.json` path — the same path `loadConfig()` reads from — without requiring the file to exist.
+
+```bash
+sdev config path
+```
+
+**Output:**
+```
+/home/you/my-project/sdev.config.json
+```
 
 ---
 
@@ -420,6 +458,19 @@ Not truly global — only the commands that actually talk to an RPC endpoint acc
 
 ---
 
+## Exit Codes
+
+Every command uses the same two codes — there's no command-specific numbering to memorize.
+
+| Code | Meaning |
+|------|---------|
+| `0` | Success. |
+| `1` | Failure — invalid input or flags, a config/validation error, an RPC or network error, a failed simulation or chain step, or any other thrown error. |
+
+`sdev config validate` exits `0` for a missing config file too, since no config file is a valid state.
+
+---
+
 ## Configuration File
 
 You can set defaults in a `sdev.config.json` file in your project root to avoid repeating flags:
@@ -451,6 +502,8 @@ sdev simulate --contract token --method balance --caller GXXXXXX...
 ```
 
 An unrecognized value is passed through unchanged, so this is purely additive — existing configs and raw contract IDs keep working exactly as before.
+
+Resolution only ever checks whether the given value is a known *alias name* — it never inspects a literal `C...` contract ID to see if it also happens to match one. So a raw contract ID always resolves to itself, even if it's also stored as some alias's value; alias names are looked up first and are the only thing that can change what `--contract` ends up being.
 
 `sdev config add-alias <name> <contractId>` adds or updates one alias without hand-editing the file — it validates `<contractId>` as a real strkey first, and merges into whatever's already there (creating `sdev.config.json` via `config init`'s minimal starting point if it doesn't exist yet) rather than overwriting the rest of the file:
 
@@ -509,7 +562,8 @@ soroban-devkit-cli/
 │   │   ├── config.test.ts
 │   │   ├── format.test.ts
 │   │   ├── network.test.ts
-│   │   └── completion.test.ts
+│   │   ├── completion.test.ts
+│   │   └── completion-syntax.test.ts
 │   └── stdout-flush.test.ts
 ├── package.json
 ├── tsconfig.json
