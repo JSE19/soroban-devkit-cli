@@ -463,6 +463,8 @@ sdev simulate --contract token --method balance --caller GXXXXXX...
 
 An unrecognized value is passed through unchanged, so this is purely additive — existing configs and raw contract IDs keep working exactly as before.
 
+Resolution only ever checks whether the given value is a known *alias name* — it never inspects a literal `C...` contract ID to see if it also happens to match one. So a raw contract ID always resolves to itself, even if it's also stored as some alias's value; alias names are looked up first and are the only thing that can change what `--contract` ends up being.
+
 `sdev config add-alias <name> <contractId>` adds or updates one alias without hand-editing the file — it validates `<contractId>` as a real strkey first, and merges into whatever's already there (creating `sdev.config.json` via `config init`'s minimal starting point if it doesn't exist yet) rather than overwriting the rest of the file:
 
 ```bash

@@ -43,6 +43,14 @@ export function registerDecode(program: Command): void {
     .option("--data <base64>", "Base64 XDR data field to decode")
     .option("--topics <base64...>", "Base64 XDR topic fields to decode (space-separated)")
     .option("--pretty", "Pretty-print the output JSON with indentation")
+    .addHelpText(
+      "after",
+      `
+Examples:
+  $ sdev decode --data "AAAAAAAAAAE="
+  $ echo "AAAAAAAAAAE=" | sdev decode
+`
+    )
     .action(async (opts) => {
       try {
         let data = opts.data ?? "";
