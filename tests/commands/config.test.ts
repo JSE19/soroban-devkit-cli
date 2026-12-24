@@ -130,4 +130,17 @@ describe("config add-alias", () => {
       });
     }
   });
+
+  it("prints the resolved config path without requiring the file to exist", async () => {
+    expect(fs.existsSync(path.join(tmpDir, CONFIG_FILE))).toBe(false);
+
+    const program = new Command();
+    registerConfig(program);
+    await program.parseAsync(["node", "sdev", "config", "path"]);
+
+    expect(process.exitCode).toBeUndefined();
+    expect(process.stdout.write).toHaveBeenCalledWith(
+      path.join(tmpDir, CONFIG_FILE) + "\n",
+    );
+  });
 });
