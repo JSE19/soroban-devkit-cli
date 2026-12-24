@@ -52,6 +52,8 @@ sdev --version
 
 Requires Node.js >= 20 (inherited from `@soroban-devkit/core`'s `@stellar/stellar-sdk` dependency).
 
+**CI-verified version:** CI does not use a Node version matrix — it builds, lints and tests entirely inside Docker (see `Dockerfile`), and every stage (`core-builder`, `cli-builder`, `runtime`) is pinned to the `node:20-alpine` image. That is the only Node version this project's CI actually exercises.
+
 **What to expect:** a first-time setup downloads about 225 MB of `node_modules` (core ≈ 127 MB, cli ≈ 98 MB, most of it dev tooling such as TypeScript, Jest and ESLint) and took about a minute on a cold npm cache: roughly 50 s for core's `npm install`, 6 s for the cli's, and 1 s for each `npm run build`. Measured with Node 22 and npm 10 on macOS (arm64); your time will vary with network speed.
 
 ### Supported platforms
