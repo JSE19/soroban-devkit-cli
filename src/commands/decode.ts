@@ -42,6 +42,14 @@ export function registerDecode(program: Command): void {
     .description("Decode a raw base64 XDR contract event into human-readable JSON")
     .option("--data <base64>", "Base64 XDR data field to decode")
     .option("--topics <base64...>", "Base64 XDR topic fields to decode (space-separated)")
+    .addHelpText(
+      "after",
+      `
+Examples:
+  $ sdev decode --data "AAAAAAAAAAE="
+  $ echo "AAAAAAAAAAE=" | sdev decode
+`
+    )
     .action(async (opts) => {
       try {
         let data = opts.data ?? "";
